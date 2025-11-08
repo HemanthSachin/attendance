@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tarcin Attendance</title>
+  <style>
+    :root {
+      --bg: #0f131c;
+      --card: #1c1e2a;
+      --muted: #a0a0ab;
+      --text: #f2f2f3;
+      --accent: #414465;
+      --accent-2: #414465;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: rgba(255,255,255,0.07);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1000px 1000px at 70% -10%, rgba(234,179,8,0.08), transparent 60%),
+        radial-gradient(900px 900px at -10% 110%, rgba(245,158,11,0.07), transparent 60%),
+        var(--bg);
+      color:var(--text);
+    }
+
+    .page{min-height:100dvh;display:flex;flex-direction:column}
+    header{padding:18px 20px}
+    .title{font-weight:800;font-size:clamp(20px,4vw,26px);letter-spacing:.3px}
+    main{flex:1;padding:16px 20px 96px}
+
+    /* Hero Tabs */
+    .hero-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+    .hero-tab{
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      height:72px;border-radius:18px;cursor:pointer;user-select:none;
+      font-weight:800;font-size:18px;letter-spacing:.3px;color:#fff;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      box-shadow:0 8px 25px rgba(0,0,0,.35);
+      transition:transform .2s ease, opacity .3s;
+    }
+    .hero-tab:hover{transform:translateY(-2px);opacity:.95}
+    .hero-tab.ghost{
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      color:var(--text);border:1px solid var(--border);
+    }
+
+    /* Live People Cards */
+    .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .person{
+      background:var(--card);border:1px solid var(--border);border-radius:14px;
+      padding:12px;display:flex;gap:12px;align-items:center;
+      box-shadow:0 2px 10px rgba(0,0,0,.25);transition:background .2s;
+    }
+    .person:hover{background:#222225}
+    .avatar{
+      width:48px;height:48px;border-radius:14px;
+      background:linear-gradient(135deg,rgba(234,179,8,.4),rgba(245,158,11,.3));
+      display:grid;place-items:center;font-weight:900;font-size:18px;
+    }
+    .name{font-weight:800}
+    .muted{color:var(--muted);font-size:12px}
+    .badge{
+      padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;display:inline-block;
+    }
+    .login{background:rgba(22,163,74,.14);color:var(--success)}
+    .logout{background:rgba(220,38,38,.15);color:var(--danger)}
+
+    /* History */
+    .history{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:900px){.history{grid-template-columns:280px 1fr}}
+
+    .names{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      max-height:80vh;
+      overflow-y:auto;
+    }
+    .names .item{
+      padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--text);
+      border:1px solid transparent;transition:background .2s,border .2s;
+    }
+    .names .item:hover{background:#222225}
+    .names .item.active{
+      background:linear-gradient(135deg, #414465,#414465));
+      border-color:transparent;
+    }
+
+    table{width:100%;border-collapse:separate;border-spacing:0 8px}
+    thead th{font-size:12px;color:var(--muted);text-align:left;padding:0 12px}
+    tbody tr{background:var(--card);border:1px solid var(--border)}
+    tbody td{padding:12px}
+    tbody tr td:first-child{border-top-left-radius:12px;border-bottom-left-radius:12px}
+    tbody tr td:last-child{border-top-right-radius:12px;border-bottom-right-radius:12px}
+
+    /* Mobile-friendly history */
+    .hist-cards{display:none}
+    @media(max-width:700px){
+      .history{grid-template-columns:1fr}
+      .names{border:none;background:transparent;padding:0;gap:8px}
+      table{display:none}
+      .hist-cards{display:grid;grid-template-columns:1fr;gap:10px}
+      .hist-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px}
+      .hist-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+      .hist-title{font-weight:800}
+      .hist-sub{color:var(--muted);font-size:12px}
+    }
+
+    /* Footer */
+    .footer{color:var(--muted);font-size:12px;margin:16px 0 96px;opacity:.8}
+
+    /* Bottom Navigation */
+    .bottom-nav{
+      position:fixed;left:0;right:0;bottom:0;
+      display:flex;justify-content:space-around;align-items:center;gap:8px;
+      padding:10px 12px;
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border-top:1px solid var(--border);backdrop-filter:blur(8px);
+    }
+    .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:12px;color:var(--muted);cursor:pointer}
+    .nav-btn.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .nav-icon{font-size:18px;line-height:1}
+    .nav-label{font-size:12px;font-weight:800;letter-spacing:.3px}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header><div class="title">Tarcin Attendance</div></header>
+
+    <main>
+      <!-- LIVE -->
+      <section id="liveSection">
+        <div class="hero-tabs">
+          <div id="tabLogin" class="hero-tab">Login</div>
+          <div id="tabLogout" class="hero-tab ghost">Logout</div>
+        </div>
+        <div id="liveLogin" class="people"></div>
+        <div id="liveLogout" class="people" style="display:none"></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="historySection" class="history" style="display:none">
+        <div class="names" id="nameList"></div>
+        <div>
+          <div style="padding:14px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+            <div id="histTitle" style="font-weight:800">Select a person</div>
+            <div id="selCount" class="badge login" style="display:none"></div>
+          </div>
+          <div style="overflow:auto;margin-top:8px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Time</th>
+                  <th>UID</th>
+                  <th>Device</th>
+                </tr>
+              </thead>
+              <tbody id="histRows"></tbody>
+            </table>
+            <div id="histCards" class="hist-cards"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer">© <span id="year"></span> Attendance System</div>
+    </main>
+
+    <nav class="bottom-nav">
+      <div id="navLive" class="nav-btn active"><div class="nav-icon">💬</div><div class="nav-label">Live</div></div>
+      <div id="navHistory" class="nav-btn"><div class="nav-icon">🕓</div><div class="nav-label">History</div></div>
+    </nav>
+  </div>
+
+  <script>
+    const API_URL="/attendance";
+    const API_SSE="/attendance/stream";
+    let cache=[];
+    const NAMES=[
+      "Mohamed Arsath","Dharsini J","Mohamed Ilham Khan","Sandhiya","Vignesh Pandiyan",
+      "Osama Rahmani","Rishi Ram","Hemanth Sachin M","Priyadharsini","Ajmeer Kaja Mohideen"
+    ];
+    document.getElementById('year').textContent=new Date().getFullYear();
+
+    const navLive=document.getElementById('navLive');
+    const navHistory=document.getElementById('navHistory');
+    const liveSection=document.getElementById('liveSection');
+    const historySection=document.getElementById('historySection');
+    navLive.onclick=()=>{navLive.classList.add('active');navHistory.classList.remove('active');liveSection.style.display='block';historySection.style.display='none';};
+    navHistory.onclick=()=>{navHistory.classList.add('active');navLive.classList.remove('active');liveSection.style.display='none';historySection.style.display='grid';};
+
+    const tabLogin=document.getElementById('tabLogin');
+    const tabLogout=document.getElementById('tabLogout');
+    const liveLogin=document.getElementById('liveLogin');
+    const liveLogout=document.getElementById('liveLogout');
+    tabLogin.onclick=()=>{tabLogin.classList.remove('ghost');tabLogout.classList.add('ghost');liveLogin.style.display='grid';liveLogout.style.display='none';};
+    tabLogout.onclick=()=>{tabLogout.classList.remove('ghost');tabLogin.classList.add('ghost');liveLogin.style.display='none';liveLogout.style.display='grid';};
+
+    async function fetchData(){
+      try{
+        const res=await fetch(API_URL,{cache:'no-store'});
+        if(!res.ok)throw new Error('HTTP '+res.status);
+        const data=await res.json();
+        cache=Array.isArray(data)?data:(data.events||[]);
+        renderLive();ensureHistoryList();
+      }catch(e){console.warn(e);}
+    }
+
+    function connectSSE(){
+      try{
+        const es=new EventSource(API_SSE);
+        es.onmessage=(evt)=>{
+          try{
+            const ev=JSON.parse(evt.data);
+            cache.push(ev);
+            renderLive();
+            const active=document.querySelector('#nameList .item.active');
+            if(active&&(ev.name||'')===active.getAttribute('data-name'))renderHistoryFor(ev.name);
+          }catch(err){console.warn('SSE parse error',err);}
+        };
+        es.onerror=()=>{setTimeout(connectSSE,3000);es.close();}
+      }catch(err){console.warn('SSE not supported?',err);}
+    }
+
+    function latestByName(){
+      const latest=new Map();
+      for(const ev of cache){
+        const key=ev.name||ev.uid;
+        const t=new Date(ev.serverTime||ev.time||ev.timestamp||0).getTime();
+        const old=latest.get(key);
+        if(!old||t>old._t)latest.set(key,Object.assign({_t:t},ev));
+      }
+      return Array.from(latest.values()).sort((a,b)=>b._t-a._t);
+    }
+    function renderLive(){
+      const latest=latestByName();
+      const ins=latest.filter(e=>e.action==='login');
+      const outs=latest.filter(e=>e.action==='logout');
+      renderPeople(liveLogin,ins);
+      renderPeople(liveLogout,outs);
+    }
+    function renderPeople(container,list){
+      if(list.length===0){container.innerHTML='<div class="muted">No entries</div>';return;}
+      container.innerHTML=list.map(ev=>{
+        const when=new Date(ev.serverTime||ev.time||Date.now()).toLocaleString();
+        const initials=getInitials(ev.name||'?');
+        const badge=ev.action==='login'?'login':'logout';
+        return `<div class="person">
+          <div class="avatar">${escapeHtml(initials)}</div>
+          <div style="flex:1">
+            <div class="name">${escapeHtml(ev.name||'')}</div>
+            <div class="muted">${escapeHtml(ev.uid||'')} • ${escapeHtml(when)}</div>
+          </div>
+          <span class="badge ${badge}">${ev.action}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function ensureHistoryList(){
+      const listEl=document.getElementById('nameList');
+      if(listEl.dataset.ready)return;
+      listEl.dataset.ready='1';
+      listEl.innerHTML=NAMES.map(n=>`<div class="item" data-name="${escapeHtml(n)}">${escapeHtml(n)}</div>`).join('');
+      listEl.onclick=(e)=>{
+        const it=e.target.closest('.item');if(!it)return;
+        listEl.querySelectorAll('.item').forEach(x=>x.classList.remove('active'));
+        it.classList.add('active');renderHistoryFor(it.getAttribute('data-name'));
+      };
+    }
+
+    function renderHistoryFor(name){
+      const rows=document.getElementById('histRows');
+      const cards=document.getElementById('histCards');
+      const title=document.getElementById('histTitle');
+      const count=document.getElementById('selCount');
+      const list=cache.filter(ev=>(ev.name||'')===name).sort((a,b)=>new Date(b.serverTime||b.time||0)-new Date(a.serverTime||a.time||0));
+      title.textContent=name||'Select a person';
+      count.style.display='inline-block';
+      count.textContent=list.length+' events';
+      rows.innerHTML=list.map(ev=>{
+        const when=new Date(ev.serverTime||ev.time||Date.now()).toLocaleString();
+        const badge=ev.action==='login'?'login':'logout';
+        return `<tr><td><span class="badge ${badge}">${ev.action}</span></td><td>${escapeHtml(when)}</td><td>${escapeHtml(ev.uid||'')}</td><td>${escapeHtml(ev.deviceId||'')}</td></tr>`;
+      }).join('');
+      cards.innerHTML=list.map(ev=>{
+        const when=new Date(ev.serverTime||ev.time||Date.now()).toLocaleString();
+        const badge=ev.action==='login'?'login':'logout';
+        return `<div class="hist-card"><div class="hist-row"><div class="hist-title">${escapeHtml(ev.action.toUpperCase())}</div><span class="badge ${badge}">${ev.action}</span></div><div class="hist-sub">${escapeHtml(when)}</div><div class="hist-sub">UID: ${escapeHtml(ev.uid||'')}</div><div class="hist-sub">Device: ${escapeHtml(ev.deviceId||'')}</div></div>`;
+      }).join('');
+    }
+
+    function getInitials(name){const p=String(name).trim().split(/\s+/);return((p[0]&&p[0][0])||'').concat((p[1]&&p[1][0])||'').toUpperCase();}
+    function escapeHtml(str){const map={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'};return String(str).replace(/[&<>"']/g,ch=>map[ch]);}
+
+    fetchData();connectSSE();setInterval(fetchData,60000);
+  </script>
+</body>
+</html>

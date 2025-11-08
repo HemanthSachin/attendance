@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tarcin Attendance</title>
+  <style>
+    :root{ --bg:#0f131c; --card:#1c1e2a; --muted:#a0a0ab; --text:#f2f2f3; --accent:#414465; --accent-2:#414465; --danger:#dc2626; --success:#16a34a; --border:rgba(255,255,255,.07) }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:radial-gradient(1000px 1000px at 70% -10%,rgba(234,179,8,.08),transparent 60%),radial-gradient(900px 900px at -10% 110%,rgba(245,158,11,.07),transparent 60%),var(--bg);color:var(--text)}
+    .page{min-height:100dvh;display:flex;flex-direction:column}
+    header{padding:18px 20px}
+    .title{font-weight:800;font-size:clamp(20px,4vw,26px)}
+    main{flex:1;padding:16px 20px 96px}
+
+    /* Buttons & pills */
+    .btn{border:none;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .btn.small{padding:6px 10px;font-size:12px}
+    .btn.danger{background:#b91c1c}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+    .ok{background:rgba(22,163,74,.16);color:var(--success)}
+    .warn{background:rgba(220,38,38,.16);color:var(--danger)}
+
+    /* Live */
+    .hero-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+    .hero-tab{display:flex;align-items:center;justify-content:center;gap:8px;height:72px;border-radius:18px;cursor:pointer;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 8px 25px rgba(0,0,0,.35)}
+    .hero-tab.ghost{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));color:var(--text);border:1px solid var(--border)}
+    .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+    .person{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center}
+    .avatar{width:48px;height:48px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,rgba(234,179,8,.4),rgba(245,158,11,.3));display:grid;place-items:center;font-weight:900}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .name{font-weight:800}
+    .muted{color:var(--muted);font-size:12px}
+    .badge{padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;display:inline-block}
+    .login{background:rgba(22,163,74,.14);color:var(--success)}
+    .logout{background:rgba(220,38,38,.15);color:var(--danger)}
+
+    /* History */
+    .history{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:900px){.history{grid-template-columns:280px 1fr}}
+    .names{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:80vh;overflow-y:auto}
+    .names .item{padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--text);border:1px solid transparent}
+    .names .item:hover{background:#222225}
+    .names .item.active{background:#414465;border-color:transparent}
+    .rowbar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+    table{width:100%;border-collapse:separate;border-spacing:0 8px}
+    thead th{font-size:12px;color:var(--muted);text-align:left;padding:0 12px}
+    tbody tr{background:var(--card);border:1px solid var(--border)}
+    tbody td{padding:12px}
+    tbody tr td:first-child{border-top-left-radius:12px;border-bottom-left-radius:12px}
+    tbody tr td:last-child{border-top-right-radius:12px;border-bottom-right-radius:12px}
+    .hist-cards{display:none}
+    @media(max-width:700px){
+      .history{grid-template-columns:1fr}
+      .names{border:none;background:transparent;padding:0;gap:8px}
+      table{display:none}
+      .hist-cards{display:grid;grid-template-columns:1fr;gap:10px}
+      .hist-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px}
+      .hist-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+      .hist-title{font-weight:800}
+      .hist-sub{color:var(--muted);font-size:12px}
+    }
+
+    /* Users */
+    .users-wrap{display:grid;gap:14px}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+    .tools{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(28,30,42,.9),rgba(28,30,42,.85));backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:14px;padding:10px;display:grid;gap:10px}
+    .tools-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
+    @media(max-width:800px){ .tools-row{grid-template-columns:1fr} }
+    .input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#151722;color:var(--text)}
+    .user-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .ucard{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:16px;padding:14px;display:grid;gap:10px}
+    .ucard-head{display:flex;align-items:center;gap:12px}
+    .uavatar{width:56px;height:56px;border-radius:14px;overflow:hidden;background:#2a2a35;display:grid;place-items:center;font-weight:800;font-size:14px;cursor:pointer;position:relative}
+    .uavatar img{width:100%;height:100%;object-fit:cover}
+    .uavatar::after{content:"Upload";position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.45);color:#fff;font-size:10px;padding:2px 0;text-align:center;opacity:0;transition:.2s}
+    .uavatar:hover::after{opacity:1}
+    .uname{font-weight:800}
+    .uuid{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted);font-size:12px;word-break:break-all}
+    .uactions{display:flex;gap:8px}
+    @media(max-width:700px){ .uactions{display:grid;grid-template-columns:1fr 1fr;gap:8px} }
+
+    /* Toast + bottom nav */
+    .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#111827;color:#e5e7eb;padding:10px 14px;border:1px solid #293246;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s}
+    .toast.show{opacity:1;pointer-events:auto}
+    .footer{color:var(--muted);font-size:12px;margin:16px 0 96px;opacity:.8}
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border-top:1px solid var(--border);backdrop-filter:blur(8px)}
+    .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:12px;color:var(--muted);cursor:pointer}
+    .nav-btn.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .nav-icon{font-size:18px}.nav-label{font-size:12px;font-weight:800;letter-spacing:.3px}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header><div class="title">Tarcin Attendance</div></header>
+
+    <main>
+      <!-- LIVE -->
+      <section id="liveSection">
+        <div class="hero-tabs">
+          <div id="tabLogin" class="hero-tab">Login</div>
+          <div id="tabLogout" class="hero-tab ghost">Logout</div>
+        </div>
+        <div id="liveLogin" class="people"></div>
+        <div id="liveLogout" class="people" style="display:none"></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="historySection" class="history" style="display:none">
+        <div class="names" id="nameList"></div>
+        <div>
+          <div class="rowbar" style="padding:14px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div id="histTitle" style="font-weight:800">Select a person</div>
+              <div id="selCount" class="pill ok" style="display:none"></div>
+            </div>
+            <button id="exportBtn" class="btn small">Export CSV</button>
+          </div>
+          <div style="overflow:auto;margin-top:8px">
+            <table>
+              <thead><tr><th>Action</th><th>Time</th><th>UID</th><th>Device</th></tr></thead>
+              <tbody id="histRows"></tbody>
+            </table>
+            <div id="histCards" class="hist-cards"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section id="usersSection" class="users-wrap" style="display:none">
+        <div class="tools">
+          <div class="tools-row">
+            <input id="userSearch" class="input" placeholder="Search name or UID…" />
+            <select id="userSort" class="input">
+              <option value="name-asc">Sort: Name A→Z</option>
+              <option value="name-desc">Sort: Name Z→A</option>
+              <option value="uid-asc">Sort: UID A→Z</option>
+              <option value="uid-desc">Sort: UID Z→A</option>
+            </select>
+            <button id="addOpen" class="btn">＋ Add User</button>
+          </div>
+        </div>
+
+        <div id="addPanel" class="panel" style="display:none">
+          <div style="display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px">
+            <input id="newName" class="input" type="text" placeholder="Full name e.g. Jane Doe" />
+            <input id="newUID" class="input" type="text" placeholder="UID e.g. AA:BB:CC:DD (4–10 bytes)" />
+            <div style="display:flex;gap:8px">
+              <button id="addBtn" class="btn">Save</button>
+              <button id="addCancel" class="btn ghost">Cancel</button>
+            </div>
+          </div>
+          <div id="formMsg" class="muted" style="margin-top:8px"></div>
+        </div>
+
+        <div class="panel">
+          <div class="rowbar" style="margin-bottom:10px">
+            <div style="font-weight:800">Users</div>
+            <div id="userCount" class="muted"></div>
+          </div>
+          <div id="usersGrid" class="user-grid"></div>
+        </div>
+      </section>
+
+      <!-- DEVICES -->
+      <section id="devicesSection" style="display:none">
+        <div class="rowbar" style="margin-bottom:10px">
+          <div style="font-weight:800">Devices</div>
+          <div class="muted">Auto refresh 5s</div>
+        </div>
+        <div id="devicesGrid" class="devices"></div>
+      </section>
+
+      <div class="footer">© <span id="year"></span> Attendance System</div>
+    </main>
+
+    <nav class="bottom-nav">
+      <div id="navLive" class="nav-btn active"><div class="nav-icon">💬</div><div class="nav-label">Live</div></div>
+      <div id="navHistory" class="nav-btn"><div class="nav-icon">🕓</div><div class="nav-label">History</div></div>
+      <div id="navUsers" class="nav-btn"><div class="nav-icon">👤</div><div class="nav-label">Users</div></div>
+      <div id="navDevices" class="nav-btn"><div class="nav-icon">📟</div><div class="nav-label">Devices</div></div>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_URL    = "/attendance";
+    const API_SSE    = "/attendance/stream";
+    const API_USERS  = "/users";
+    const API_DEV    = "/devices";
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // ----- State
+    let cache = [];       // attendance events
+    let users = [];       // users list
+    let filtered = [];    // filtered/sorted users for grid
+    let selectedName = null;
+    let lastUsersVersion = 0;
+
+    // ----- Tabs
+    const liveSection    = document.getElementById('liveSection');
+    const historySection = document.getElementById('historySection');
+    const usersSection   = document.getElementById('usersSection');
+    const devicesSection = document.getElementById('devicesSection');
+
+    function setTab(tab){
+      document.getElementById('navLive').classList.toggle('active', tab==="live");
+      document.getElementById('navHistory').classList.toggle('active', tab==="history");
+      document.getElementById('navUsers').classList.toggle('active', tab==="users");
+      document.getElementById('navDevices').classList.toggle('active', tab==="devices");
+      liveSection.style.display    = tab==="live"    ? "block" : "none";
+      historySection.style.display = tab==="history" ? "grid"  : "none";
+      usersSection.style.display   = tab==="users"   ? "grid"  : "none";
+      devicesSection.style.display = tab==="devices" ? "block" : "none";
+      if (tab==="users")  loadUsersUI();
+      if (tab==="devices") fetchDevices();
+    }
+    document.getElementById('navLive').onclick    = ()=>setTab("live");
+    document.getElementById('navHistory').onclick = ()=>setTab("history");
+    document.getElementById('navUsers').onclick   = ()=>setTab("users");
+    document.getElementById('navDevices').onclick = ()=>setTab("devices");
+
+    // ----- Live controls
+    const tabLogin   = document.getElementById('tabLogin');
+    const tabLogout  = document.getElementById('tabLogout');
+    const liveLogin  = document.getElementById('liveLogin');
+    const liveLogout = document.getElementById('liveLogout');
+    tabLogin.onclick  = ()=>{ tabLogin.classList.remove('ghost'); tabLogout.classList.add('ghost');  liveLogin.style.display='grid'; liveLogout.style.display='none'; };
+    tabLogout.onclick = ()=>{ tabLogout.classList.remove('ghost'); tabLogin.classList.add('ghost'); liveLogin.style.display='none';  liveLogout.style.display='grid'; };
+
+    // ----- Fetch attendance + SSE
+    async function fetchData(){
+      try{
+        const res = await fetch(`${API_URL}?t=${Date.now()}`, { cache:'no-store' });
+        const data = await res.json();
+        cache = Array.isArray(data) ? data : (data.events || []);
+        renderLive();
+        ensureHistoryList();
+      }catch(e){ console.warn(e); }
+    }
+    function connectSSE(){
+      try{
+        const es = new EventSource(API_SSE);
+        es.onmessage = (evt)=>{
+          try{
+            const ev = JSON.parse(evt.data);
+            cache.push(ev);                  // update events
+            renderLive();                    // keep live fresh
+            const active = document.querySelector('#nameList .item.active');
+            if(active && (ev.name||'') === active.getAttribute('data-name')){
+              renderHistoryFor(ev.name);
+            }
+          }catch(e){ console.warn('SSE parse', e); }
+        };
+        es.onerror = ()=>{ setTimeout(connectSSE, 3000); es.close(); };
+      }catch(e){ console.warn('SSE not supported?', e); }
+    }
+
+    // ----- Users fetch (cache-busted)
+    async function refreshUsers(){
+      try{
+        const res = await fetch(`${API_USERS}?t=${Date.now()}`, { cache:'no-store' });
+        const data = await res.json();
+        users = data.users || [];
+        // track version for auto-sync
+        lastUsersVersion = Number(data.version || 0) || lastUsersVersion;
+      }catch{ users = []; }
+    }
+
+    // poll users/version to auto-sync if changed elsewhere
+    async function pollUsersVersion(){
+      try{
+        const r = await fetch(`/users/version?t=${Date.now()}`, { cache:'no-store' });
+        const v = (await r.json()).version || 0;
+        if (v !== lastUsersVersion){
+          lastUsersVersion = v;
+          await loadUsersUI();
+          await ensureHistoryList();
+          renderLive();
+        }
+      }catch{}
+    }
+    setInterval(pollUsersVersion, 4000);
+
+    // ----- Live rendering (filter to current users only)
+    function latestByName(){
+      const latest = new Map();
+      for (const ev of cache){
+        const key = ev.name || ev.uid;
+        const t = new Date(ev.serverTime || ev.time || 0).getTime();
+        const old = latest.get(key);
+        if (!old || t > old._t) latest.set(key, Object.assign({_t:t}, ev));
+      }
+      return Array.from(latest.values()).sort((a,b)=>b._t-a._t);
+    }
+    function usersNameSet(){
+      return new Set((users || []).map(u => u.name));
+    }
+    function avatarImg(name){
+      const u = users.find(x => x.name === name);
+      return u && u.avatarUrl ? `<img src="${u.avatarUrl}" alt="${name}">` : "";
+    }
+    function initials(name){
+      const p = String(name||"").trim().split(/\s+/);
+      return ((p[0]&&p[0][0])||'').concat((p[1]&&p[1][0])||'').toUpperCase();
+    }
+    function renderLive(){
+      const latest = latestByName();
+      const names  = usersNameSet();
+      const filteredLive = latest.filter(e => names.has(e.name));  // key fix
+      const ins  = filteredLive.filter(e => e.action === 'login');
+      const outs = filteredLive.filter(e => e.action === 'logout');
+      renderPeople(liveLogin, ins);
+      renderPeople(liveLogout, outs);
+    }
+    function renderPeople(container, list){
+      if (list.length === 0){ container.innerHTML = '<div class="muted">No entries</div>'; return; }
+      container.innerHTML = list.map(ev=>{
+        const when  = new Date(ev.serverTime || ev.time || Date.now()).toLocaleString();
+        const badge = ev.action==='login' ? 'login' : 'logout';
+        const av    = avatarImg(ev.name);
+        return `<div class="person">
+          <div class="avatar">${av || initials(ev.name)}</div>
+          <div style="flex:1">
+            <div class="name">${escapeHtml(ev.name || '')}</div>
+            <div class="muted">${escapeHtml(ev.uid || '')} • ${escapeHtml(when)}</div>
+          </div>
+          <span class="badge ${badge}">${ev.action}</span>
+        </div>`;
+      }).join('');
+    }
+
+    // ----- History
+    const exportBtn = document.getElementById('exportBtn');
+    exportBtn.onclick = ()=>{
+      const q = selectedName ? `?name=${encodeURIComponent(selectedName)}` : "";
+      window.open(`/attendance/export${q}`, "_blank");
+    };
+
+    async function ensureHistoryList(){
+      const listEl = document.getElementById('nameList');
+      await refreshUsers();
+      listEl.innerHTML = users.map(u=>`<div class="item" data-name="${escapeHtml(u.name)}">${userRow(u)}</div>`).join('');
+      listEl.onclick = (e)=>{
+        const it = e.target.closest('.item'); if(!it) return;
+        listEl.querySelectorAll('.item').forEach(x=>x.classList.remove('active'));
+        it.classList.add('active');
+        selectedName = it.getAttribute('data-name');
+        renderHistoryFor(selectedName);
+      };
+      // auto-select first if nothing selected
+      const first = listEl.querySelector('.item');
+      if (first && !listEl.querySelector('.item.active')){
+        first.classList.add('active');
+        selectedName = first.getAttribute('data-name');
+        renderHistoryFor(selectedName);
+      }
+    }
+    function userRow(u){
+      const img = u.avatarUrl
+        ? `<div class="avatar" style="width:28px;height:28px;border-radius:8px"><img src="${u.avatarUrl}"></div>`
+        : `<div class="avatar" style="width:28px;height:28px;border-radius:8px">${initials(u.name)}</div>`;
+      return `<div style="display:flex;align-items:center;gap:8px">${img}<div>${escapeHtml(u.name)}</div></div>`;
+    }
+    function renderHistoryFor(name){
+      const rows  = document.getElementById('histRows');
+      const cards = document.getElementById('histCards');
+      const title = document.getElementById('histTitle');
+      const count = document.getElementById('selCount');
+      const list = cache
+        .filter(ev => (ev.name || '') === name)
+        .sort((a,b)=> new Date(b.serverTime||b.time||0) - new Date(a.serverTime||a.time||0));
+      title.textContent = name || 'Select a person';
+      count.style.display = 'inline-flex';
+      count.textContent = list.length + ' events';
+      rows.innerHTML = list.map(ev=>{
+        const when  = new Date(ev.serverTime||ev.time||Date.now()).toLocaleString();
+        const badge = ev.action==='login' ? 'login' : 'logout';
+        return `<tr><td><span class="badge ${badge}">${ev.action}</span></td><td>${escapeHtml(when)}</td><td>${escapeHtml(ev.uid||'')}</td><td>${escapeHtml(ev.deviceId||'')}</td></tr>`;
+      }).join('');
+      cards.innerHTML = list.map(ev=>{
+        const when  = new Date(ev.serverTime||ev.time||Date.now()).toLocaleString();
+        const badge = ev.action==='login' ? 'login' : 'logout';
+        return `<div class="hist-card">
+          <div class="hist-row"><div class="hist-title">${escapeHtml(ev.action.toUpperCase())}</div><span class="badge ${badge}">${ev.action}</span></div>
+          <div class="hist-sub">${escapeHtml(when)}</div>
+          <div class="hist-sub">UID: ${escapeHtml(ev.uid||'')}</div>
+          <div class="hist-sub">Device: ${escapeHtml(ev.deviceId||'')}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // ----- Users UI
+    const addOpen   = document.getElementById('addOpen');
+    const addPanel  = document.getElementById('addPanel');
+    const addBtn    = document.getElementById('addBtn');
+    const addCancel = document.getElementById('addCancel');
+    const newName   = document.getElementById('newName');
+    const newUID    = document.getElementById('newUID');
+    const formMsg   = document.getElementById('formMsg');
+    const usersGrid = document.getElementById('usersGrid');
+    const userSearch= document.getElementById('userSearch');
+    const userSort  = document.getElementById('userSort');
+    const userCount = document.getElementById('userCount');
+
+    addOpen.onclick   = ()=>{ addPanel.style.display = addPanel.style.display==='none' ? 'block' : 'none'; };
+    addCancel.onclick = ()=>{ addPanel.style.display='none'; newName.value=''; newUID.value=''; formMsg.textContent=''; };
+
+    function applyFilterSort(){
+      const q = userSearch.value.trim().toLowerCase();
+      filtered = users.filter(u => (u.name||'').toLowerCase().includes(q) || (u.uid||'').toLowerCase().includes(q));
+      const [field,dir] = userSort.value.split("-");
+      filtered.sort((a,b)=>{
+        const A = (field==='name' ? a.name : a.uid) || '';
+        const B = (field==='name' ? b.name : b.uid) || '';
+        return dir === 'asc' ? A.localeCompare(B) : B.localeCompare(A);
+      });
+      userCount.textContent = `${filtered.length} users`;
+      renderUserGrid();
+    }
+
+    function renderUserGrid(){
+      usersGrid.innerHTML = filtered.map(u=>{
+        const av = u.avatarUrl ? `<img src="${u.avatarUrl}" alt="${u.name}">` : initials(u.name);
+        return `<div class="ucard">
+          <div class="ucard-head">
+            <label class="uavatar" title="Upload photo">
+              <input type="file" accept="image/*" style="display:none" onchange="uploadAvatar('${escapeAttr(u.uid)}', this.files[0])">
+              ${av}
+            </label>
+            <div style="min-width:0">
+              <div class="uname">${escapeHtml(u.name)}</div>
+              <div class="uuid">${escapeHtml(u.uid)}</div>
+            </div>
+          </div>
+          <div class="uactions">
+            <button class="btn" onclick="renameUser('${escapeAttr(u.uid)}','${escapeAttr(u.name)}')">Rename</button>
+            <button class="btn danger" onclick="deleteUser('${escapeAttr(u.uid)}')">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function loadUsersUI(){
+      await refreshUsers();
+      if (!userSort.value) userSort.value = "name-asc";
+      // keep current search
+      userSearch.value = userSearch.value || "";
+      applyFilterSort();
+    }
+
+    addBtn.onclick = async ()=>{
+      formMsg.textContent = "";
+      const name = newName.value.trim();
+      const uid  = newUID.value.trim().toUpperCase();
+      if (!name || !uid){ formMsg.textContent="Name and UID are required."; return; }
+      const rx = /^([0-9A-F]{2}:){3,9}[0-9A-F]{2}$/;
+      if (!rx.test(uid)){ formMsg.textContent="UID must be AA:BB:CC:DD (4–10 bytes)"; return; }
+      try{
+        const res  = await fetch(API_USERS, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ name, uid })});
+        const data = await res.json();
+        if (!res.ok || !data.ok){ formMsg.textContent = data.error || "Failed to add."; return; }
+        showToast("User added");
+        newName.value=""; newUID.value=""; addPanel.style.display='none';
+        await loadUsersUI();        // refresh users grid
+        await ensureHistoryList();  // rebuild history names
+        renderLive();               // refresh live with new users set
+      }catch{ formMsg.textContent="Network error."; }
+    };
+
+    userSearch.addEventListener('input', applyFilterSort);
+    userSort.addEventListener('change', applyFilterSort);
+
+    // Expose handlers
+    window.renameUser = async (uid, currentName)=>{
+      const name = prompt("New name:", currentName||"");
+      if (!name) return;
+      try{
+        const res  = await fetch(`${API_USERS}/${encodeURIComponent(uid)}`, { method:"PUT", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ name })});
+        const data = await res.json();
+        if (!res.ok || !data.ok){ showToast(data.error || "Rename failed"); return; }
+        showToast("User renamed");
+        await loadUsersUI();
+        await ensureHistoryList();
+        renderLive();
+      }catch{ showToast("Network error"); }
+    };
+    window.deleteUser = async (uid)=>{
+      if (!confirm("Delete this user and their history?")) return;
+      try{
+        const res  = await fetch(`${API_USERS}/${encodeURIComponent(uid)}?cascade=true`, { method:"DELETE" });
+        const data = await res.json();
+        if (!res.ok || !data.ok){ showToast(data.error || "Delete failed"); return; }
+        showToast("User deleted");
+        await loadUsersUI();
+        await ensureHistoryList();
+        await fetchData();    // pulls trimmed events (server already deletes by UID)
+        renderLive();
+      }catch{ showToast("Network error"); }
+    };
+    window.uploadAvatar = async (uid, file)=>{
+      if (!file) return;
+      const fd = new FormData(); fd.append("avatar", file);
+      try{
+        const res  = await fetch(`/users/${encodeURIComponent(uid)}/avatar`, { method:"POST", body: fd });
+        const data = await res.json();
+        if (!res.ok || !data.ok){ showToast(data.error || "Upload failed"); return; }
+        showToast("Photo updated");
+        await loadUsersUI();
+        await ensureHistoryList();
+        renderLive();
+      }catch{ showToast("Network error"); }
+    };
+
+    // ----- Devices
+    async function fetchDevices(){
+      try{
+        const res = await fetch(`${API_DEV}?t=${Date.now()}`, { cache:'no-store' });
+        const data = await res.json();
+        document.getElementById('devicesGrid').innerHTML = (data.devices||[]).map(d=>{
+          const last = new Date(d.lastSeen).toLocaleTimeString();
+          return `<div class="device">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-weight:800">${escapeHtml(d.id)}</div>
+              <div class="status-dot ${d.online ? 'online' : 'offline'}"></div>
+            </div>
+            <div class="muted" style="margin-top:6px">Last seen: ${escapeHtml(last)}</div>
+            <div class="muted">RSSI: ${d.rssi ?? '—'}</div>
+            <div class="muted">Status: ${d.online ? 'Online' : 'Offline'}</div>
+          </div>`;
+        }).join('');
+      }catch{}
+    }
+    setInterval(()=>{ if (getComputedStyle(devicesSection).display!=="none") fetchDevices(); }, 5000);
+
+    // ----- Helpers
+    function escapeHtml(str){ const m={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}; return String(str).replace(/[&<>"']/g,ch=>m[ch]); }
+    function escapeAttr(str){ return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); }
+
+    // ----- Init
+    (async () => {
+      // initialize users version tracker
+      try{
+        const r = await fetch(`/users/version?t=${Date.now()}`, { cache:'no-store' });
+        lastUsersVersion = (await r.json()).version || 0;
+      }catch{}
+      setTab("live");
+      fetchData();
+      connectSSE();
+      setInterval(fetchData, 60000); // fallback refresh
+    })();
+    
+  </script>
+  
+</body>
+</html>
